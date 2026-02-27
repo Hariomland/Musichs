@@ -1,0 +1,160 @@
+const { Events, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+
+function generateQueueEmbed(player, page, totalPages) {
+    const queue = player.queue;
+    const start = (page - 1) * 10;
+    const end = start + 10;
+    const tracks = queue.slice(start, end);
+
+    let queueString = `**Now Playing:** [${queue.current.title}](${queue.current.uri})\n\n`;
+
+    if (queue.length > 0) {
+        queueString += '**Up Next:**\n';
+        tracks.forEach((track, index) => {
+            queueString += `${start + index + 1}. [${track.title}](${track.uri})\n`;
+        });
+    } else {
+        queueString += '*No more tracks in queue.*';
+    }
+
+    return new EmbedBuilder()
+        .setTitle(`🎶 Queue`)
+        .setDescription(queueString)
+        .setFooter({ text: `Page ${page}/${totalPages} • Total Tracks: ${queue.length}` })
+        .setColor('#0099ff');
+}
+
+module.exports = {
+    name: Events.InteractionCreate,
+    async execute(interaction, client) {
+        // Handle Slash Commands
+        if (interaction.isChatInputCommand()) {
+            const command = client.commands.get(interaction.commandName);
+            if (!command) return;
+            try {
+                // Mock message object for compatibility with prefix command logic
+                const mockMessage = {
+                    author: interaction.user,
+                    member: interaction.member,
+                    guild: interaction.guild,
+                    channel: interaction.channel,
+                    reply: (content) => interaction.reply(content)
+                };
+                
+                let args = [];
+                if (interaction.options.data.length) {
+                    args = interaction.options.data.map(opt => opt.value);
+                }
+                
+                await command.run(client, mockMessage, args);
+            } catch (error) {
+                console.error(error);
+                if (interaction.replied || interaction.deferred) {
+                    await interaction.followUp({ content: 'There was an error executing this command!', ephemeral: true });
+                } else {
+                    await interaction.reply({ content: 'There was an error executing this command!', ephemeral: true });
+                }
+            }
+            return;
+        }
+
+        if (interaction.isButton()) {
+            const player = client.manager.players.get(interaction.guildId);
+            if (!player) return interaction.reply({ content: 'No music playing.', ephemeral: true });
+
+            if (interaction.customId === 'pause_resume') {
+                player.pause(!player.paused);
+                await interaction.reply({ content: player.paused ? 'Paused' : 'Resumed', ephemeral: true });
+            } else if (interaction.customId === 'skip') {
+                player.skip();
+                await interaction.reply({ content: 'Skipped', ephemeral: true });
+            } else if (interaction.customId === 'stop') {
+                player.destroy();
+                await interaction.reply({ content: 'Stopped', ephemeral: true });
+            } else if (interaction.customId === 'loop') {
+                const loopMode = player.loop === 'track' ? 'queue' : player.loop === 'queue' ? 'none' : 'track';
+                player.setLoop(loopMode);
+                await interaction.reply({ content: `Loop set to: ${loopMode}`, ephemeral: true });
+            } else if (interaction.customId.startsWith('queue_')) {
+                const action = interaction.customId.split('_')[1];
+                let page = parseInt(interaction.customId.split('_')[2]);
+                
+                const totalPages = Math.ceil(player.queue.length / 10) || 1;
+                
+                if (action === 'next') page++;
+                if (action === 'prev') page--;
+                
+                if (page < 1) page = 1;
+                if (page > totalPages) page = totalPages;
+
+                const embed = generateQueueEmbed(player, page, totalPages);
+                
+                const row = new ActionRowBuilder().addComponents(
+                    new ButtonBuilder().setCustomId(`queue_prev_${page}`).setLabel('Previous').setStyle(ButtonStyle.Secondary).setDisabled(page <= 1),
+                    new ButtonBuilder().setCustomId(`queue_next_${page}`).setLabel('Next').setStyle(ButtonStyle.Primary).setDisabled(page >= totalPages)
+                );
+
+                await interaction.update({ embeds: [embed], components: [row] });
+            }
+        }
+
+        if (interaction.isStringSelectMenu()) {
+            const player = client.manager.players.get(interaction.guildId);
+            
+            if (interaction.customId === 'filters') {
+                if (!player) return interaction.reply({ content: 'No music playing.', ephemeral: true });
+                const filter = interaction.values[0];
+                if (filter === 'clear') {
+                    player.filter.clear();
+                } else if (filter === 'bassboost') {
+                    player.filter.setEqualizer([{ band: 0, gain: 0.25 }, { band: 1, gain: 0.25 }, { band: 2, gain: 0.25 }]);
+                } else if (filter === 'nightcore') {
+                    player.filter.setTimescale({ speed: 1.2, pitch: 1.2, rate: 1.0 });
+                } else if (filter === 'rap') {
+                    player.filter.setEqualizer([{ band: 0, gain: 0.2 }, { band: 1, gain: 0.1 }, { band: 2, gain: 0.1 }]);
+                } else if (filter === 'pop') {
+                    player.filter.setEqualizer([{ band: 0, gain: 0.1 }, { band: 1, gain: 0.2 }, { band: 2, gain: 0.15 }]);
+                } else if (filter === 'rock') {
+                    player.filter.setEqualizer([{ band: 0, gain: 0.15 }, { band: 1, gain: 0.2 }, { band: 2, gain: 0.2 }]);
+                } else if (filter === 'lofi') {
+                    player.filter.setEqualizer([{ band: 0, gain: 0.1 }, { band: 1, gain: 0.1 }, { band: 2, gain: 0.1 }]);
+                }
+                await interaction.reply({ content: `Applied filter: ${filter}`, ephemeral: true });
+            }
+            
+            if (interaction.customId === 'quality') {
+                if (!player) return interaction.reply({ content: 'No music playing.', ephemeral: true });
+                const quality = interaction.values[0];
+                if (quality === 'high') {
+                    player.setVolume(110);
+                } else {
+                    player.setVolume(100);
+                }
+                await interaction.reply({ content: `Audio quality preference set to: ${quality}`, ephemeral: true });
+            }
+
+            if (interaction.customId === 'suggested') {
+                const url = interaction.values[0];
+                let p = player;
+                if (!p) {
+                    const memberChannel = interaction.member.voice.channel;
+                    if (!memberChannel) return interaction.reply({ content: 'Join a VC first!', ephemeral: true });
+                    p = await client.manager.createPlayer({
+                        guildId: interaction.guildId,
+                        textId: interaction.channelId,
+                        voiceId: memberChannel.id,
+                        volume: 100
+                    });
+                }
+                const res = await client.manager.search(url, { requester: interaction.user });
+                if (res.tracks.length) {
+                    p.queue.add(res.tracks[0]);
+                    if (!p.playing && !p.paused) p.play();
+                    await interaction.reply({ content: `Added suggested track to queue.`, ephemeral: true });
+                } else {
+                    await interaction.reply({ content: `Could not load suggested track.`, ephemeral: true });
+                }
+            }
+        }
+    }
+};

@@ -1,0 +1,43 @@
+module.exports = {
+    name: 'play',
+    aliases: ['p'],
+    description: 'Play a song or playlist',
+    run: async (client, message, args) => {
+        const query = args.join(' ');
+        if (!query) return message.reply('Please provide a search query or URL!');
+
+        const { channel } = message.member.voice;
+        if (!channel) return message.reply('You need to join a voice channel first!');
+
+        // Permission checks
+        const permissions = channel.permissionsFor(client.user);
+        if (!permissions.has('Connect')) return message.reply('I do not have permission to connect to your voice channel!');
+        if (!permissions.has('Speak')) return message.reply('I do not have permission to speak in your voice channel!');
+
+        const node = client.manager.shoukaku.options.nodeResolver(client.manager.shoukaku.nodes);
+        if (!node) return message.reply('No Lavalink nodes are available right now! Please try again later.');
+
+        let player = client.manager.players.get(message.guild.id);
+        if (!player) {
+            player = await client.manager.createPlayer({
+                guildId: message.guild.id,
+                textId: message.channel.id,
+                voiceId: channel.id,
+                volume: 100
+            });
+        }
+
+        const res = await client.manager.search(query, { requester: message.author });
+        if (!res || !res.tracks.length) return message.reply('No results found!');
+
+        if (res.type === 'PLAYLIST') {
+            for (let track of res.tracks) player.queue.add(track);
+            message.reply(`Added ${res.tracks.length} tracks from playlist **${res.playlistName || 'Unknown'}** to queue.`);
+        } else {
+            player.queue.add(res.tracks[0]);
+            message.reply(`Added **${res.tracks[0].title}** to queue.`);
+        }
+
+        if (!player.playing && !player.paused) player.play();
+    }
+};
