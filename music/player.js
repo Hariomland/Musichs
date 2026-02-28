@@ -11,34 +11,35 @@ function formatTime(ms) {
     return hours > 0 ? `${hours}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}` : `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
 }
 
-function createProgressBar(current, total, length = 15) {
+function createProgressBar(current, total, length = 20) {
     if (total === 0) return '▬'.repeat(length);
     const progress = Math.round((current / total) * length);
     const p = Math.max(0, Math.min(length, progress));
     return '▬'.repeat(p) + '🎵' + '▬'.repeat(length - p);
 }
 
-function buildEmbed(player, track) {
+function buildEmbed(player, track, client) {
     const position = player.position || 0;
     const duration = track.length || 0;
     const isStream = track.isStream;
-    const progress = isStream ? 'LIVE' : createProgressBar(position, duration, 15);
+    const progress = isStream ? 'LIVE' : createProgressBar(position, duration, 20);
     const posStr = isStream ? 'LIVE' : formatTime(position);
     const durStr = isStream ? 'LIVE' : formatTime(duration);
 
     let requesterStr = track.requester ? `<@${track.requester.id || track.requester}>` : 'Unknown';
 
     const embed = new EmbedBuilder()
+        .setAuthor({ name: 'HS BRAND 🧡', iconURL: client.user.displayAvatarURL() })
         .setTitle('🎶 Now Playing')
         .setDescription(`**[${track.title}](${track.uri})**`)
         .addFields(
-            { name: '👤 Author', value: track.author || 'Unknown', inline: true },
-            { name: '⏱️ Duration', value: durStr, inline: true },
-            { name: '🎧 Requester', value: requesterStr, inline: true },
-            { name: '💿 Progress Bar', value: `\`${posStr}\` ${progress} \`${durStr}\``, inline: false }
+            { name: '👤 Author', value: `\`${track.author || 'Unknown'}\``, inline: false },
+            { name: '⏱️ Duration', value: `\`${durStr}\``, inline: false },
+            { name: '🎧 Requester', value: requesterStr, inline: false },
+            { name: '💿 Progress Bar', value: `\`${posStr}\` ${progress}\n\`${durStr}\``, inline: false }
         )
         .setFooter({ text: `Volume: ${player.volume * 100}% | Loop: ${player.loop} | Autoplay: ${player.data?.autoplay ? 'On' : 'Off'} | Live Updates: 🎵` })
-        .setColor('#0099ff');
+        .setColor('#2b2d31');
         
     if (track.thumbnail) embed.setThumbnail(track.thumbnail);
     return embed;
@@ -79,22 +80,27 @@ module.exports = (client) => {
         const channel = client.channels.cache.get(player.textId);
         if (!channel) return;
 
-        const embed = buildEmbed(player, track);
+        const embed = buildEmbed(player, track, client);
 
         const row1 = new ActionRowBuilder()
             .addComponents(
-                new ButtonBuilder().setCustomId('pause_resume').setEmoji('⏯️').setStyle(ButtonStyle.Secondary),
-                new ButtonBuilder().setCustomId('skip').setEmoji('⏭️').setStyle(ButtonStyle.Secondary),
-                new ButtonBuilder().setCustomId('stop').setEmoji('⏹️').setStyle(ButtonStyle.Danger),
-                new ButtonBuilder().setCustomId('loop').setEmoji('🔁').setStyle(ButtonStyle.Secondary),
-                new ButtonBuilder().setCustomId('shuffle').setEmoji('🔀').setStyle(ButtonStyle.Secondary)
+                new StringSelectMenuBuilder()
+                    .setCustomId('suggested')
+                    .setPlaceholder('🎵 Suggested Tracks!')
+                    .addOptions([
+                        { label: 'Lofi Hip Hop Radio', value: 'https://www.youtube.com/watch?v=jfKfPfyJRdk' },
+                        { label: 'Chillhop Mix', value: 'https://www.youtube.com/watch?v=5qap5aO4i9A' },
+                        { label: 'Synthwave Radio', value: 'https://www.youtube.com/watch?v=4xDzrCKCGlc' },
+                        { label: 'Bollywood Hits', value: 'https://www.youtube.com/watch?v=1sQGeE2qJ58' },
+                        { label: 'Punjabi Songs', value: 'https://www.youtube.com/watch?v=y1ybhD3Xg38' }
+                    ])
             );
 
         const row2 = new ActionRowBuilder()
             .addComponents(
                 new StringSelectMenuBuilder()
                     .setCustomId('filters')
-                    .setPlaceholder('Select Audio Filter')
+                    .setPlaceholder('🎧 Select Audio Filter')
                     .addOptions([
                         { label: 'None', value: 'clear' },
                         { label: 'Bassboost', value: 'bassboost' },
@@ -102,22 +108,32 @@ module.exports = (client) => {
                         { label: 'Rap', value: 'rap' },
                         { label: 'Pop', value: 'pop' },
                         { label: 'Rock', value: 'rock' },
-                        { label: 'Lofi', value: 'lofi' }
-                    ])
-            );
-            
-        const row3 = new ActionRowBuilder()
-            .addComponents(
-                new StringSelectMenuBuilder()
-                    .setCustomId('quality')
-                    .setPlaceholder('Select Audio Quality')
-                    .addOptions([
-                        { label: 'Normal Quality (Default)', value: 'normal' },
-                        { label: 'High Quality (1080p equivalent)', value: 'high' }
+                        { label: 'Lofi', value: 'lofi' },
+                        { label: '8D', value: '8d' },
+                        { label: 'Vaporwave', value: 'vaporwave' },
+                        { label: 'Tremolo', value: 'tremolo' }
                     ])
             );
 
-        const msg = await channel.send({ embeds: [embed], components: [row1, row2, row3] });
+        const row3 = new ActionRowBuilder()
+            .addComponents(
+                new ButtonBuilder().setCustomId('pause_resume').setEmoji('⏯️').setStyle(ButtonStyle.Secondary),
+                new ButtonBuilder().setCustomId('previous').setEmoji('⏮️').setStyle(ButtonStyle.Secondary),
+                new ButtonBuilder().setCustomId('skip').setEmoji('⏭️').setStyle(ButtonStyle.Secondary),
+                new ButtonBuilder().setCustomId('stop').setEmoji('⏹️').setStyle(ButtonStyle.Danger),
+                new ButtonBuilder().setCustomId('loop').setEmoji('🔁').setStyle(ButtonStyle.Secondary)
+            );
+
+        const row4 = new ActionRowBuilder()
+            .addComponents(
+                new ButtonBuilder().setCustomId('voldown').setEmoji('🔉').setStyle(ButtonStyle.Secondary),
+                new ButtonBuilder().setCustomId('volup').setEmoji('🔊').setStyle(ButtonStyle.Secondary),
+                new ButtonBuilder().setCustomId('shuffle').setEmoji('🔀').setStyle(ButtonStyle.Secondary),
+                new ButtonBuilder().setCustomId('autoplay').setEmoji('📻').setStyle(ButtonStyle.Secondary),
+                new ButtonBuilder().setCustomId('queue').setEmoji('📋').setStyle(ButtonStyle.Secondary)
+            );
+
+        const msg = await channel.send({ embeds: [embed], components: [row1, row2, row3, row4] });
         player.data = { ...player.data, messageId: msg.id };
 
         // Real-time UI progress bar updates
@@ -127,14 +143,14 @@ module.exports = (client) => {
             try {
                 const m = await channel.messages.fetch(player.data.messageId).catch(() => null);
                 if (m) {
-                    await m.edit({ embeds: [buildEmbed(player, player.queue.current)] }).catch(() => null);
+                    await m.edit({ embeds: [buildEmbed(player, player.queue.current, client)] }).catch(() => null);
                 } else {
                     clearInterval(player.data.updateInterval);
                 }
             } catch (e) {
                 clearInterval(player.data.updateInterval);
             }
-        }, 10000); // Updates every 10 seconds
+        }, 6000); // Updates every 6 seconds to show progress bar moving faster
     });
 
     manager.on("playerEnd", async (player) => {
@@ -171,7 +187,7 @@ module.exports = (client) => {
                 if (nextTrack) {
                     player.queue.add(nextTrack);
                     player.play();
-                    if (channel) channel.send(`Autoplaying related track: **${nextTrack.title}**`);
+                    if (channel) channel.send(`🎵 Autoplaying related track: **${nextTrack.title}**`);
                     return;
                 }
             }

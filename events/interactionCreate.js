@@ -21,7 +21,7 @@ function generateQueueEmbed(player, page, totalPages) {
         .setTitle(`🎶 Queue`)
         .setDescription(queueString)
         .setFooter({ text: `Page ${page}/${totalPages} • Total Tracks: ${queue.length}` })
-        .setColor('#0099ff');
+        .setColor('#2b2d31');
 }
 
 module.exports = {
@@ -66,6 +66,11 @@ module.exports = {
             } else if (interaction.customId === 'skip') {
                 player.skip();
                 await interaction.reply({ content: 'Skipped', ephemeral: true });
+            } else if (interaction.customId === 'previous') {
+                if (!player.queue.previous) return interaction.reply({ content: 'No previous track found.', ephemeral: true });
+                player.queue.unshift(player.queue.previous);
+                player.skip();
+                await interaction.reply({ content: 'Playing previous track', ephemeral: true });
             } else if (interaction.customId === 'stop') {
                 player.destroy();
                 await interaction.reply({ content: 'Stopped', ephemeral: true });
@@ -76,6 +81,26 @@ module.exports = {
             } else if (interaction.customId === 'shuffle') {
                 player.queue.shuffle();
                 await interaction.reply({ content: 'Queue Shuffled', ephemeral: true });
+            } else if (interaction.customId === 'voldown') {
+                const newVol = Math.max(0, player.volume * 100 - 10);
+                player.setVolume(newVol);
+                await interaction.reply({ content: `Volume decreased to ${newVol}%`, ephemeral: true });
+            } else if (interaction.customId === 'volup') {
+                const newVol = Math.min(200, player.volume * 100 + 10);
+                player.setVolume(newVol);
+                await interaction.reply({ content: `Volume increased to ${newVol}%`, ephemeral: true });
+            } else if (interaction.customId === 'autoplay') {
+                player.data = player.data || {};
+                player.data.autoplay = !player.data.autoplay;
+                await interaction.reply({ content: `Autoplay is now ${player.data.autoplay ? 'enabled' : 'disabled'}`, ephemeral: true });
+            } else if (interaction.customId === 'queue') {
+                const totalPages = Math.ceil(player.queue.length / 10) || 1;
+                const embed = generateQueueEmbed(player, 1, totalPages);
+                const row = new ActionRowBuilder().addComponents(
+                    new ButtonBuilder().setCustomId(`queue_prev_1`).setLabel('Previous').setStyle(ButtonStyle.Secondary).setDisabled(true),
+                    new ButtonBuilder().setCustomId(`queue_next_1`).setLabel('Next').setStyle(ButtonStyle.Primary).setDisabled(1 >= totalPages)
+                );
+                await interaction.reply({ embeds: [embed], components: [row], ephemeral: true });
             } else if (interaction.customId.startsWith('queue_')) {
                 const action = interaction.customId.split('_')[1];
                 let page = parseInt(interaction.customId.split('_')[2]);
@@ -119,21 +144,16 @@ module.exports = {
                     player.shoukaku.setFilters({ equalizer: [{ band: 0, gain: 0.15 }, { band: 1, gain: 0.2 }, { band: 2, gain: 0.2 }] });
                 } else if (filter === 'lofi') {
                     player.shoukaku.setFilters({ equalizer: [{ band: 0, gain: 0.1 }, { band: 1, gain: 0.1 }, { band: 2, gain: 0.1 }] });
+                } else if (filter === '8d') {
+                    player.shoukaku.setFilters({ rotation: { rotationHz: 0.2 } });
+                } else if (filter === 'vaporwave') {
+                    player.shoukaku.setFilters({ equalizer: [{ band: 1, gain: 0.3 }, { band: 0, gain: 0.3 }], timescale: { pitch: 0.5 } });
+                } else if (filter === 'tremolo') {
+                    player.shoukaku.setFilters({ tremolo: { depth: 0.3, frequency: 14.0 } });
                 }
                 await interaction.reply({ content: `Applied filter: ${filter}`, ephemeral: true });
             }
             
-            if (interaction.customId === 'quality') {
-                if (!player) return interaction.reply({ content: 'No music playing.', ephemeral: true });
-                const quality = interaction.values[0];
-                if (quality === 'high') {
-                    player.setVolume(110);
-                } else {
-                    player.setVolume(100);
-                }
-                await interaction.reply({ content: `Audio quality preference set to: ${quality}`, ephemeral: true });
-            }
-
             if (interaction.customId === 'suggested') {
                 const url = interaction.values[0];
                 let p = player;
@@ -151,7 +171,7 @@ module.exports = {
                 if (res.tracks.length) {
                     p.queue.add(res.tracks[0]);
                     if (!p.playing && !p.paused) p.play();
-                    await interaction.reply({ content: `Added suggested track to queue.`, ephemeral: true });
+                    await interaction.reply({ content: `🎵 Added suggested track to queue.`, ephemeral: true });
                 } else {
                     await interaction.reply({ content: `Could not load suggested track.`, ephemeral: true });
                 }
