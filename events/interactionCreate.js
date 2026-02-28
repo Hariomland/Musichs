@@ -27,12 +27,10 @@ function generateQueueEmbed(player, page, totalPages) {
 module.exports = {
     name: Events.InteractionCreate,
     async execute(interaction, client) {
-        // Handle Slash Commands
         if (interaction.isChatInputCommand()) {
             const command = client.commands.get(interaction.commandName);
             if (!command) return;
             try {
-                // Mock message object for compatibility with prefix command logic
                 const mockMessage = {
                     author: interaction.user,
                     member: interaction.member,
@@ -75,6 +73,9 @@ module.exports = {
                 const loopMode = player.loop === 'track' ? 'queue' : player.loop === 'queue' ? 'none' : 'track';
                 player.setLoop(loopMode);
                 await interaction.reply({ content: `Loop set to: ${loopMode}`, ephemeral: true });
+            } else if (interaction.customId === 'shuffle') {
+                player.queue.shuffle();
+                await interaction.reply({ content: 'Queue Shuffled', ephemeral: true });
             } else if (interaction.customId.startsWith('queue_')) {
                 const action = interaction.customId.split('_')[1];
                 let page = parseInt(interaction.customId.split('_')[2]);
@@ -105,19 +106,19 @@ module.exports = {
                 if (!player) return interaction.reply({ content: 'No music playing.', ephemeral: true });
                 const filter = interaction.values[0];
                 if (filter === 'clear') {
-                    player.filter.clear();
+                    player.shoukaku.clearFilters();
                 } else if (filter === 'bassboost') {
-                    player.filter.setEqualizer([{ band: 0, gain: 0.25 }, { band: 1, gain: 0.25 }, { band: 2, gain: 0.25 }]);
+                    player.shoukaku.setFilters({ equalizer: [{ band: 0, gain: 0.25 }, { band: 1, gain: 0.25 }, { band: 2, gain: 0.25 }] });
                 } else if (filter === 'nightcore') {
-                    player.filter.setTimescale({ speed: 1.2, pitch: 1.2, rate: 1.0 });
+                    player.shoukaku.setFilters({ timescale: { speed: 1.2, pitch: 1.2, rate: 1.0 } });
                 } else if (filter === 'rap') {
-                    player.filter.setEqualizer([{ band: 0, gain: 0.2 }, { band: 1, gain: 0.1 }, { band: 2, gain: 0.1 }]);
+                    player.shoukaku.setFilters({ equalizer: [{ band: 0, gain: 0.2 }, { band: 1, gain: 0.1 }, { band: 2, gain: 0.1 }] });
                 } else if (filter === 'pop') {
-                    player.filter.setEqualizer([{ band: 0, gain: 0.1 }, { band: 1, gain: 0.2 }, { band: 2, gain: 0.15 }]);
+                    player.shoukaku.setFilters({ equalizer: [{ band: 0, gain: 0.1 }, { band: 1, gain: 0.2 }, { band: 2, gain: 0.15 }] });
                 } else if (filter === 'rock') {
-                    player.filter.setEqualizer([{ band: 0, gain: 0.15 }, { band: 1, gain: 0.2 }, { band: 2, gain: 0.2 }]);
+                    player.shoukaku.setFilters({ equalizer: [{ band: 0, gain: 0.15 }, { band: 1, gain: 0.2 }, { band: 2, gain: 0.2 }] });
                 } else if (filter === 'lofi') {
-                    player.filter.setEqualizer([{ band: 0, gain: 0.1 }, { band: 1, gain: 0.1 }, { band: 2, gain: 0.1 }]);
+                    player.shoukaku.setFilters({ equalizer: [{ band: 0, gain: 0.1 }, { band: 1, gain: 0.1 }, { band: 2, gain: 0.1 }] });
                 }
                 await interaction.reply({ content: `Applied filter: ${filter}`, ephemeral: true });
             }

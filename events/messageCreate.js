@@ -6,10 +6,19 @@ module.exports = {
         if (message.author.bot || !message.guild) return;
 
         const prefix = client.prefix;
-        if (!message.content.startsWith(prefix)) return;
+        let args;
+        let commandName;
 
-        const args = message.content.slice(prefix.length).trim().split(/ +/);
-        const commandName = args.shift().toLowerCase();
+        // Support "p songname" without prefix
+        if (message.content.toLowerCase().startsWith('p ')) {
+            args = message.content.slice(2).trim().split(/ +/);
+            commandName = 'play';
+        } else if (message.content.startsWith(prefix)) {
+            args = message.content.slice(prefix.length).trim().split(/ +/);
+            commandName = args.shift().toLowerCase();
+        } else {
+            return;
+        }
 
         const command = client.commands.get(commandName) || client.commands.find(cmd => cmd.aliases && cmd.aliases.includes(commandName));
 

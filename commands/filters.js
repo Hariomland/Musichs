@@ -8,25 +8,25 @@ module.exports = {
         
         switch (filter) {
             case 'bassboost':
-                player.filter.setEqualizer([{band: 0, gain: 0.25}, {band: 1, gain: 0.25}, {band: 2, gain: 0.25}]);
+                player.shoukaku.setFilters({ equalizer: [{ band: 0, gain: 0.25 }, { band: 1, gain: 0.25 }, { band: 2, gain: 0.25 }] });
                 break;
             case 'nightcore':
-                player.filter.setTimescale({speed: 1.2, pitch: 1.2, rate: 1.0});
+                player.shoukaku.setFilters({ timescale: { speed: 1.2, pitch: 1.2, rate: 1.0 } });
                 break;
             case 'pop':
-                player.filter.setEqualizer([{band: 0, gain: 0.1}, {band: 1, gain: 0.2}, {band: 2, gain: 0.15}]);
+                player.shoukaku.setFilters({ equalizer: [{ band: 0, gain: 0.1 }, { band: 1, gain: 0.2 }, { band: 2, gain: 0.15 }] });
                 break;
             case 'rap':
-                player.filter.setEqualizer([{band: 0, gain: 0.2}, {band: 1, gain: 0.1}, {band: 2, gain: 0.1}]);
+                player.shoukaku.setFilters({ equalizer: [{ band: 0, gain: 0.2 }, { band: 1, gain: 0.1 }, { band: 2, gain: 0.1 }] });
                 break;
             case 'rock':
-                player.filter.setEqualizer([{band: 0, gain: 0.15}, {band: 1, gain: 0.2}, {band: 2, gain: 0.2}]);
+                player.shoukaku.setFilters({ equalizer: [{ band: 0, gain: 0.15 }, { band: 1, gain: 0.2 }, { band: 2, gain: 0.2 }] });
                 break;
             case 'lofi':
-                player.filter.setEqualizer([{band: 0, gain: 0.1}, {band: 1, gain: 0.1}, {band: 2, gain: 0.1}]);
+                player.shoukaku.setFilters({ equalizer: [{ band: 0, gain: 0.1 }, { band: 1, gain: 0.1 }, { band: 2, gain: 0.1 }] });
                 break;
             case 'clear':
-                player.filter.clear();
+                player.shoukaku.clearFilters();
                 break;
             default:
                 return message.reply('Invalid filter. Available: rap, pop, rock, lofi, bassboost, nightcore, clear');
