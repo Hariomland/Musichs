@@ -15,7 +15,7 @@ module.exports = {
             if (data.lyrics) {
                 const chunks = data.lyrics.match(/[\s\S]{1,2000}/g) || [];
                 for (const chunk of chunks) {
-                    await message.reply({ embeds: [{ title: `Lyrics for ${title}`, description: chunk, color: 0x0099ff }] });
+                    await message.reply({ embeds: [{ title: `Lyrics for ${title}`, description: chunk, color: 0x2b2d31 }] });
                 }
             } else {
                 message.reply('Lyrics not found.');

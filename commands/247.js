@@ -1,6 +1,6 @@
 module.exports = {
     name: '247',
-    description: 'Toggle 24/7 mode',
+    description: 'Toggle 24/7 mode for the player',
     run: async (client, message) => {
         const player = client.manager.players.get(message.guild.id);
         if (!player) return message.reply('No music playing. Join a VC and play something first.');

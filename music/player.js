@@ -136,7 +136,6 @@ module.exports = (client) => {
         const msg = await channel.send({ embeds: [embed], components: [row1, row2, row3, row4] });
         player.data = { ...player.data, messageId: msg.id };
 
-        // Real-time UI progress bar updates
         if (player.data.updateInterval) clearInterval(player.data.updateInterval);
         player.data.updateInterval = setInterval(async () => {
             if (!player.playing || player.paused || !player.queue.current) return;
