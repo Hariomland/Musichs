@@ -8,34 +8,35 @@ module.exports = {
         
         switch (filter) {
             case 'bassboost':
-                player.shoukaku.setFilters({ equalizer: [{ band: 0, gain: 0.25 }, { band: 1, gain: 0.25 }, { band: 2, gain: 0.25 }] });
+                player.filter.setEqualizer([{ band: 0, gain: 0.25 }, { band: 1, gain: 0.25 }, { band: 2, gain: 0.25 }]);
                 break;
             case 'nightcore':
-                player.shoukaku.setFilters({ timescale: { speed: 1.2, pitch: 1.2, rate: 1.0 } });
+                player.filter.setTimescale({ speed: 1.2, pitch: 1.2, rate: 1.0 });
                 break;
             case 'pop':
-                player.shoukaku.setFilters({ equalizer: [{ band: 0, gain: 0.1 }, { band: 1, gain: 0.2 }, { band: 2, gain: 0.15 }] });
+                player.filter.setEqualizer([{ band: 0, gain: 0.1 }, { band: 1, gain: 0.2 }, { band: 2, gain: 0.15 }]);
                 break;
             case 'rap':
-                player.shoukaku.setFilters({ equalizer: [{ band: 0, gain: 0.2 }, { band: 1, gain: 0.1 }, { band: 2, gain: 0.1 }] });
+                player.filter.setEqualizer([{ band: 0, gain: 0.2 }, { band: 1, gain: 0.1 }, { band: 2, gain: 0.1 }]);
                 break;
             case 'rock':
-                player.shoukaku.setFilters({ equalizer: [{ band: 0, gain: 0.15 }, { band: 1, gain: 0.2 }, { band: 2, gain: 0.2 }] });
+                player.filter.setEqualizer([{ band: 0, gain: 0.15 }, { band: 1, gain: 0.2 }, { band: 2, gain: 0.2 }]);
                 break;
             case 'lofi':
-                player.shoukaku.setFilters({ equalizer: [{ band: 0, gain: 0.1 }, { band: 1, gain: 0.1 }, { band: 2, gain: 0.1 }] });
+                player.filter.setEqualizer([{ band: 0, gain: 0.1 }, { band: 1, gain: 0.1 }, { band: 2, gain: 0.1 }]);
                 break;
             case '8d':
-                player.shoukaku.setFilters({ rotation: { rotationHz: 0.2 } });
+                player.filter.setRotation({ rotationHz: 0.2 });
                 break;
             case 'vaporwave':
-                player.shoukaku.setFilters({ equalizer: [{ band: 1, gain: 0.3 }, { band: 0, gain: 0.3 }], timescale: { pitch: 0.5 } });
+                player.filter.setEqualizer([{ band: 1, gain: 0.3 }, { band: 0, gain: 0.3 }]);
+                player.filter.setTimescale({ pitch: 0.5 });
                 break;
             case 'tremolo':
-                player.shoukaku.setFilters({ tremolo: { depth: 0.3, frequency: 14.0 } });
+                player.filter.setTremolo({ depth: 0.3, frequency: 14.0 });
                 break;
             case 'clear':
-                player.shoukaku.clearFilters();
+                player.filter.clear();
                 break;
             default:
                 return message.reply('Invalid filter. Available: rap, pop, rock, lofi, bassboost, nightcore, 8d, vaporwave, tremolo, clear');

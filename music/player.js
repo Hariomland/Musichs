@@ -38,7 +38,7 @@ function buildEmbed(player, track, client) {
             { name: '🎧 Requester', value: requesterStr, inline: false },
             { name: '💿 Progress Bar', value: `\`${posStr}\` ${progress}\n\`${durStr}\``, inline: false }
         )
-        .setFooter({ text: `Volume: ${player.volume * 100}% | Loop: ${player.loop} | Autoplay: ${player.data?.autoplay ? 'On' : 'Off'} | Live Updates: 🎵` })
+        .setFooter({ text: `Volume: ${Math.round(player.volume * 100)}% | Loop: ${player.loop} | Autoplay: ${player.data?.autoplay ? 'On' : 'Off'} | Live Updates: 🎵` })
         .setColor('#2b2d31');
         
     if (track.thumbnail) embed.setThumbnail(track.thumbnail);
@@ -150,7 +150,7 @@ module.exports = (client) => {
             } catch (e) {
                 clearInterval(player.data.updateInterval);
             }
-        }, 6000); // Updates every 6 seconds to show progress bar moving faster
+        }, 6000); 
     });
 
     manager.on("playerEnd", async (player) => {
@@ -172,7 +172,6 @@ module.exports = (client) => {
 
         const channel = client.channels.cache.get(player.textId);
         
-        // Autoplay Logic - Better search handling
         if (player.data?.autoplay && player.queue.previous) {
             const previousTrack = player.queue.previous;
             let searchURI = `ytsearch:${previousTrack.author} ${previousTrack.title} audio`;
@@ -193,7 +192,6 @@ module.exports = (client) => {
             }
         }
 
-        // Suggestion Tracks UI Menu
         if (channel) {
             const row = new ActionRowBuilder()
                 .addComponents(
@@ -211,7 +209,6 @@ module.exports = (client) => {
             channel.send({ content: 'Queue has ended. Select a track to play next:', components: [row] });
         }
         
-        // 24/7 Mode check
         if (!player.data?.stay247) {
             setTimeout(() => {
                 const p = manager.players.get(player.guildId);

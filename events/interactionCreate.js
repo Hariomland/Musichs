@@ -82,11 +82,11 @@ module.exports = {
                 player.queue.shuffle();
                 await interaction.reply({ content: 'Queue Shuffled', ephemeral: true });
             } else if (interaction.customId === 'voldown') {
-                const newVol = Math.max(0, player.volume * 100 - 10);
+                const newVol = Math.max(0, Math.round(player.volume * 100) - 10);
                 player.setVolume(newVol);
                 await interaction.reply({ content: `Volume decreased to ${newVol}%`, ephemeral: true });
             } else if (interaction.customId === 'volup') {
-                const newVol = Math.min(200, player.volume * 100 + 10);
+                const newVol = Math.min(200, Math.round(player.volume * 100) + 10);
                 player.setVolume(newVol);
                 await interaction.reply({ content: `Volume increased to ${newVol}%`, ephemeral: true });
             } else if (interaction.customId === 'autoplay') {
@@ -130,26 +130,30 @@ module.exports = {
             if (interaction.customId === 'filters') {
                 if (!player) return interaction.reply({ content: 'No music playing.', ephemeral: true });
                 const filter = interaction.values[0];
+                
+                // Use shoukaku.player.setFilters or kazagumo player.filter
+                // Kazagumo provides a wrapper around shoukaku filters
                 if (filter === 'clear') {
-                    player.shoukaku.clearFilters();
+                    player.filter.clear();
                 } else if (filter === 'bassboost') {
-                    player.shoukaku.setFilters({ equalizer: [{ band: 0, gain: 0.25 }, { band: 1, gain: 0.25 }, { band: 2, gain: 0.25 }] });
+                    player.filter.setEqualizer([{ band: 0, gain: 0.25 }, { band: 1, gain: 0.25 }, { band: 2, gain: 0.25 }]);
                 } else if (filter === 'nightcore') {
-                    player.shoukaku.setFilters({ timescale: { speed: 1.2, pitch: 1.2, rate: 1.0 } });
+                    player.filter.setTimescale({ speed: 1.2, pitch: 1.2, rate: 1.0 });
                 } else if (filter === 'rap') {
-                    player.shoukaku.setFilters({ equalizer: [{ band: 0, gain: 0.2 }, { band: 1, gain: 0.1 }, { band: 2, gain: 0.1 }] });
+                    player.filter.setEqualizer([{ band: 0, gain: 0.2 }, { band: 1, gain: 0.1 }, { band: 2, gain: 0.1 }]);
                 } else if (filter === 'pop') {
-                    player.shoukaku.setFilters({ equalizer: [{ band: 0, gain: 0.1 }, { band: 1, gain: 0.2 }, { band: 2, gain: 0.15 }] });
+                    player.filter.setEqualizer([{ band: 0, gain: 0.1 }, { band: 1, gain: 0.2 }, { band: 2, gain: 0.15 }]);
                 } else if (filter === 'rock') {
-                    player.shoukaku.setFilters({ equalizer: [{ band: 0, gain: 0.15 }, { band: 1, gain: 0.2 }, { band: 2, gain: 0.2 }] });
+                    player.filter.setEqualizer([{ band: 0, gain: 0.15 }, { band: 1, gain: 0.2 }, { band: 2, gain: 0.2 }]);
                 } else if (filter === 'lofi') {
-                    player.shoukaku.setFilters({ equalizer: [{ band: 0, gain: 0.1 }, { band: 1, gain: 0.1 }, { band: 2, gain: 0.1 }] });
+                    player.filter.setEqualizer([{ band: 0, gain: 0.1 }, { band: 1, gain: 0.1 }, { band: 2, gain: 0.1 }]);
                 } else if (filter === '8d') {
-                    player.shoukaku.setFilters({ rotation: { rotationHz: 0.2 } });
+                    player.filter.setRotation({ rotationHz: 0.2 });
                 } else if (filter === 'vaporwave') {
-                    player.shoukaku.setFilters({ equalizer: [{ band: 1, gain: 0.3 }, { band: 0, gain: 0.3 }], timescale: { pitch: 0.5 } });
+                    player.filter.setEqualizer([{ band: 1, gain: 0.3 }, { band: 0, gain: 0.3 }]);
+                    player.filter.setTimescale({ pitch: 0.5 });
                 } else if (filter === 'tremolo') {
-                    player.shoukaku.setFilters({ tremolo: { depth: 0.3, frequency: 14.0 } });
+                    player.filter.setTremolo({ depth: 0.3, frequency: 14.0 });
                 }
                 await interaction.reply({ content: `Applied filter: ${filter}`, ephemeral: true });
             }
